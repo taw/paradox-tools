@@ -9,12 +9,11 @@ class FunAndBalanceGameModification < FunAndBalanceCommonGameModification
     disable_call_for_peace!
     # disable_end_game_tag_check_for_player! # already end game rule
     double_tradition_gain_from_battles!
-    everybody_can_can_claim_states!
     increase_rival_distance!
     lower_defender_ae!
     lower_opinion_penalties!
     rebalance_ottomans_constantinople!
-    # more_base_relations!
+    more_base_relations!
     more_building_slots!
     no_naval_attrition!
     power_projection_tweaks!
@@ -23,20 +22,14 @@ class FunAndBalanceGameModification < FunAndBalanceCommonGameModification
     religious_shift_decision!
     subject_religious_cbs!
     subject_tweaks!
-    # trade_map_fixes! # 1.35 fixed it?
     allow_peace_terms_for_all_cbs!
-    # holy_orders_for_all! # it's a minor feature
     improve_religious_rebels!
     buff_support_rebels!
     buff_covert_actions!
-    # fix_culture_groups! # disabled in 1.35 as vanilla fixed Slovaks, needs reevaluation for Turkish
     fix_localization!
-    # remove_all_natives! # maybe 1.34 removed the need for it?
     declare_war_in_regency!
-    # fix_roman_empire_decision!
     remove_all_straits!
     mandate_of_heavens_for_all_asians!
-    rebalance_diplo_slots!
     color_subjects_as_overlord!
 
     # Some spicy changes to include in the final release:
@@ -63,6 +56,12 @@ class FunAndBalanceGameModification < FunAndBalanceCommonGameModification
     # nerf_tribal_development! # 1.31, we no longer need it
     # make_hegemony_achievable!
     # reduce_ai_cheats! # at this point it was just free leader, and leaders are plentiful in recent patches anyway
+    # remove_all_natives! # maybe 1.34 removed the need for it?
+    # trade_map_fixes! # 1.35 fixed it?
+    # holy_orders_for_all! # it's a minor feature
+    # fix_culture_groups! # disabled in 1.35 as vanilla fixed Slovaks, needs reevaluation for Turkish
+    # rebalance_diplo_slots! # somewhat strong
+    # everybody_can_can_claim_states! # this was fun, but now espionage ideas enable it, so take espionage if you want it
 
     soft_patch_defines_lua!(
       "fun_and_balance",
@@ -79,12 +78,12 @@ class FunAndBalanceGameModification < FunAndBalanceCommonGameModification
     )
   end
 
-  # def more_base_relations!
-  #   patch_mod_file!("common/static_modifiers/00_static_modifiers.txt") do |node|
-  #     modify_node! node,
-  #       ["base_values", "diplomatic_upkeep", 4, 6]
-  #   end
-  # end
+  def more_base_relations!
+    patch_mod_file!("common/static_modifiers/00_static_modifiers.txt") do |node|
+      modify_node! node,
+        ["base_values", "diplomatic_upkeep", 4, 6]
+    end
+  end
 
   # 1.35 redid trade map?
   # def trade_map_fixes!

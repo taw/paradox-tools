@@ -20,6 +20,8 @@ class FunAndBalanceCommonGameModification < EU4GameModification
     end
   end
 
+  # This makes sense very early game, but mid-game it's counter-productive
+  # (it's game's fault for such unbalanced economy)
   def cheaper_fort_maintenance!
     soft_patch_defines_lua!("fun_and_balance_cheaper_forts",
       ["NMilitary.FORTRESS_COST", 0.50, 0.25],
@@ -494,26 +496,6 @@ class FunAndBalanceCommonGameModification < EU4GameModification
     end
   end
 
-  # They replaced the old decision, it's less necessary now
-  def fix_roman_empire_decision!
-    patch_mod_file!("decisions/RestoreRomanEmpire.txt") do |node|
-      decision = node["country_decisions"]["restore_roman_empire"]
-      allow = decision["allow"]
-
-      allow.map! do |x|
-        if x.key == "owns"
-          Property["owns_or_non_sovereign_subject_of", x.val]
-        elsif x.key.to_s =~ /_region/
-          x.val.delete! "owned_by"
-          x.val.add! "country_or_non_sovereign_subject_holds", "ROOT"
-          x
-        else
-          x
-        end
-      end
-    end
-  end
-
   # EU4 crashes unless it has at least 1 strait
   # I think this is good change, but it changes the game a lot
   def remove_all_straits!
@@ -754,6 +736,7 @@ class FunAndBalanceCommonGameModification < EU4GameModification
     end
   end
 
+  # After some testing, this isn't completely game breaking, but it's still unnecessarily strong
   def rebalance_diplo_slots!
     patch_mod_file!("common/subject_types/00_subject_types.txt") do |node|
       node.each do |subject_type, subject_data|
@@ -950,6 +933,9 @@ class FunAndBalanceCommonGameModification < EU4GameModification
 
   # Second part of Eurocentric Institutions, let European push ahead of default limit
   # They're still locked from going too far by institutions that didn't spawn yet
+  #
+  # This can make things a bit too easy as key techs (mostly admin efficiency and gov cap)
+  # can be taken early, but we need it to drive a tech wedge between Europe and RotW
   def reduce_ahead_of_time_penalty!
     # warn "Experimental code #{__method__}. Do not enable in release. #{__FILE__}:#{__LINE__}"
     soft_patch_defines_lua!("fun_and_balance_ahead_of_time",
