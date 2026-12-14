@@ -51,10 +51,7 @@ class FunAndBalanceGameModification < FunAndBalanceCommonGameModification
 
     # Obsolete
     # cheaper_fort_maintenance! # not sure this is the right way tbh
-    # longer_cb_on_backstabbers! # this is meaningless anyway
     # rebalance_ming_crisis! # no longer needed in 1.33?
-    # nerf_tribal_development! # 1.31, we no longer need it
-    # make_hegemony_achievable!
     # reduce_ai_cheats! # at this point it was just free leader, and leaders are plentiful in recent patches anyway
     # remove_all_natives! # maybe 1.34 removed the need for it?
     # trade_map_fixes! # 1.35 fixed it?

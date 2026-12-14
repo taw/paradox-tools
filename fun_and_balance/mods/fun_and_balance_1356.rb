@@ -17,7 +17,6 @@ class FunAndBalance1356GameModification < FunAndBalanceCommonGameModification
     fewer_mercs!
     imperial_ban_cb_low_ae!
     increase_rival_distance!
-    longer_cb_on_backstabbers!
     lower_defender_ae!
     lower_piracy_penalty!
     lower_culture_conversion_penalty!

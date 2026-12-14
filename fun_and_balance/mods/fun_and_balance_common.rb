@@ -84,12 +84,6 @@ class FunAndBalanceCommonGameModification < EU4GameModification
     )
   end
 
-  def longer_cb_on_backstabbers!
-    patch_mod_file!("common/cb_types/00_cb_types.txt") do |node|
-      node["cb_dishonored_call"]["months"] = 120
-    end
-  end
-
   def lower_defender_ae!
     soft_patch_defines_lua!("fun_and_balance_lower_defender_ae",
       ["NDiplomacy.DEFENDER_AE_MULT", 0.75, 0.5],
@@ -526,66 +520,6 @@ class FunAndBalanceCommonGameModification < EU4GameModification
   ### (only for ones I'm still evaluating)                        ###
   ###################################################################
 
-  # 1.31 specific
-  # Not sure how to fix this:
-  # * if I let it go negative, it goes to negative development
-  # * if not, it skyrockets into 100 Constantinoples
-  def nerf_tribal_development!
-    warn "Disabled code #{__method__}. Do not enable in release. #{__FILE__}:#{__LINE__}"
-
-    soft_patch_defines_lua!(
-      "fun_and_balance_nerf_tribal_dev",
-      # annual number, so 3*4/12 = 1 devastation per month initially
-      # there's 10% a year natural recovery
-      ["NCountry.MIGRATORY_TRIBE_DEVASTATION_BURN", 0.8, 4.0],
-      ["NCountry.MIGRATORY_TRIBE_DEVELOPMENT_PROGRESS", 0.02, 0.005],
-      ["NCountry.MIGRATORY_TRIBE_DEVELOPMENT_OTHER_BONUS", 0.08, 0.005],
-    )
-
-    patch_mod_file!("common/buildings/01_nativebuildings.txt") do |node|
-      modify_node! node,
-        ["native_irrigation", "modifier", "tribal_development_growth", 0.02, 0.005]
-    end
-
-    patch_mod_file!("common/event_modifiers/00_event_modifiers.txt") do |node|
-      modify_node! node,
-        ["tot_dedicated_ruler", "tribal_development_growth", 0.02, 0.005],
-        ["primus_inter_pares_mod", "tribal_development_growth", 0.02, 0.005]
-    end
-
-    patch_mod_file!("common/federation_advancements/00_default.txt") do |node|
-      modify_node! node,
-        ["joint_grain_depots", "modifier", "tribal_development_growth", 0.02, 0.005]
-    end
-
-    patch_mod_file!("common/ideas/00_basic_ideas.txt") do |node|
-      modify_node! node,
-        ["indigenous_ideas", "indigenous_bountiful_land", "tribal_development_growth", 0.05, 0.005]
-    end
-
-    patch_mod_file!("common/government_reforms/05_government_reforms_natives.txt") do |node|
-      modify_node! node,
-        ["native_chiefdom_reform", "modifiers", "tribal_development_growth", 0.02, 0.005],
-        ["native_seasonal_travel_reform", "modifiers", "tribal_development_growth", 0.02, 0.005]
-    end
-
-    # This is done so tribes don't grow on 100% devastated land
-    # (which would be totally ridiculous)
-    # patch_mod_file!("common/static_modifiers/00_static_modifiers.txt") do |node|
-    #   modify_node! node,
-    #     ["base_values", "tribal_development_growth", nil, -0.02]
-    # end
-
-    # Target to get is 100+150+200+250=700 reform progress, or 58 years.
-    # This is stupidly fast.
-    # Slow it down to x4, so normal full reform target is year 1677 - but there are
-    # many ways to accelerate it to 1550s.
-    patch_mod_file!("common/government_reforms/05_government_reforms_natives.txt") do |node|
-      modify_node! node,
-        ["native_basic_reform", "modifiers", "monthly_reform_progress_modifier", nil, -0.75]
-    end
-  end
-
   # Not needed 1.30+ as corruption from territories is gone
   def double_corruption_slider!
     warn "Disabled code #{__method__}. Do not enable in release. #{__FILE__}:#{__LINE__}"
@@ -951,36 +885,6 @@ class FunAndBalanceCommonGameModification < EU4GameModification
       ["NAI.AGGRESSIVENESS", 200, 2000],
       ["NAI.AGGRESSIVENESS_BONUS_EASY_WAR", 300, 3000],
     )
-  end
-
-  # This was arguably nice idea before 1.34, but looks like AI got better at it in 1.34
-  def make_hegemony_achievable!
-    warn "Experimental code #{__method__}. Do not enable in release. #{__FILE__}:#{__LINE__}"
-
-    # Economic goal - 1000 monthly income
-    # Military goal - 1000k army
-    # - costs 2% * [500*10 + 100*25 + 400*30] = 390 gold
-    # (and a lot of discounts)
-    # Naval goal - 250 heavies
-    # (increases with tech up to 100%)
-    # - costs 250 * 0.4 * 200% = 200
-
-    # Also naval bonuses are total trash in comparison to the other two
-
-    patch_mod_file!("common/hegemons/0_economic_hegemon.txt") do |node|
-      modify_node! node,
-        ["economic_hegemon", "allow", "monthly_income", 1000, 500]
-    end
-
-    patch_mod_file!("common/hegemons/1_naval_hegemon.txt") do |node|
-      modify_node! node,
-        ["naval_hegemon", "allow", "num_of_heavy_ship", 250, 50]
-    end
-
-    patch_mod_file!("common/hegemons/2_military_hegemon.txt") do |node|
-      modify_node! node,
-        ["military_hegemon", "allow", "army_size", 1000, 500]
-    end
   end
 
   # Eurocentric institutions are probably a nicer solution

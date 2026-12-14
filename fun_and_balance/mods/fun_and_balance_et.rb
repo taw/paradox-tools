@@ -12,7 +12,6 @@ class FunAndBalanceETGameModification < FunAndBalanceCommonGameModification
     double_tradition_gain_from_battles!
     everybody_can_can_claim_states!
     increase_rival_distance!
-    longer_cb_on_backstabbers!
     lower_defender_ae!
     lower_piracy_penalty!
     lower_culture_conversion_penalty!
