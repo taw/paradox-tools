@@ -1,31 +1,74 @@
-# Country scope. Remove and reapply the permanent province modifier so changes
-# to great-power and subject status are reflected at the next monthly pulse.
+# Country scope. Development milestones are permanent: a country that has ever
+# reached a threshold retains that threshold even after losing development.
+warscore_rebalance_record_development = {
+	if = { limit = { total_development = 1000 } set_country_flag = ever_was_1000_dev }
+	if = { limit = { total_development = 700 } set_country_flag = ever_was_700_dev }
+	if = { limit = { total_development = 500 } set_country_flag = ever_was_500_dev }
+	if = { limit = { total_development = 300 } set_country_flag = ever_was_300_dev }
+	if = { limit = { total_development = 250 } set_country_flag = ever_was_250_dev }
+	if = { limit = { total_development = 200 } set_country_flag = ever_was_200_dev }
+	if = { limit = { total_development = 150 } set_country_flag = ever_was_150_dev }
+	if = { limit = { total_development = 100 } set_country_flag = ever_was_100_dev }
+	if = { limit = { total_development = 75 } set_country_flag = ever_was_75_dev }
+}
+
+# Country scope. Subjects receive no modifier. Independent countries use their
+# highest permanent development milestone.
 warscore_rebalance_refresh_owned_provinces = {
 	every_owned_province = {
+		# Also clear modifiers used by the previous great-power implementation.
 		remove_province_modifier = warscore_rebalance_great_power
 		remove_province_modifier = warscore_rebalance_independent_non_great_power
+		remove_province_modifier = warscore_rebalance_1000_dev
+		remove_province_modifier = warscore_rebalance_700_dev
+		remove_province_modifier = warscore_rebalance_500_dev
+		remove_province_modifier = warscore_rebalance_300_dev
+		remove_province_modifier = warscore_rebalance_250_dev
+		remove_province_modifier = warscore_rebalance_150_dev
+		remove_province_modifier = warscore_rebalance_100_dev
+		remove_province_modifier = warscore_rebalance_75_dev
+		remove_province_modifier = warscore_rebalance_0_dev
 
 		if = {
-			limit = {
-				owner = { is_great_power = yes }
+			limit = { owner = { is_subject = no } }
+			if = {
+				limit = { owner = { has_country_flag = ever_was_1000_dev } }
+				add_province_modifier = { name = warscore_rebalance_1000_dev duration = -1 }
 			}
-			add_province_modifier = {
-				name = warscore_rebalance_great_power
-				duration = -1
-				desc = warscore_rebalance_refreshed_monthly_desc
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_700_dev } }
+				add_province_modifier = { name = warscore_rebalance_700_dev duration = -1 }
 			}
-		}
-		else_if = {
-			limit = {
-				owner = {
-					is_subject = no
-					is_great_power = no
-				}
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_500_dev } }
+				add_province_modifier = { name = warscore_rebalance_500_dev duration = -1 }
 			}
-			add_province_modifier = {
-				name = warscore_rebalance_independent_non_great_power
-				duration = -1
-				desc = warscore_rebalance_refreshed_monthly_desc
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_300_dev } }
+				add_province_modifier = { name = warscore_rebalance_300_dev duration = -1 }
+			}
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_250_dev } }
+				add_province_modifier = { name = warscore_rebalance_250_dev duration = -1 }
+			}
+			else_if = {
+				# The 200-development tier deliberately has no modifier.
+				limit = { owner = { has_country_flag = ever_was_200_dev } }
+			}
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_150_dev } }
+				add_province_modifier = { name = warscore_rebalance_150_dev duration = -1 }
+			}
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_100_dev } }
+				add_province_modifier = { name = warscore_rebalance_100_dev duration = -1 }
+			}
+			else_if = {
+				limit = { owner = { has_country_flag = ever_was_75_dev } }
+				add_province_modifier = { name = warscore_rebalance_75_dev duration = -1 }
+			}
+			else = {
+				add_province_modifier = { name = warscore_rebalance_0_dev duration = -1 }
 			}
 		}
 	}

@@ -1,15 +1,27 @@
 # Warscore Rebalance
 
-This mod applies one of the following permanent province modifiers to every
-owned province, based on its owner:
+Each month, every country permanently records every development threshold it
+has reached. Each owned province of an independent country then receives the
+modifier for its owner's highest-ever threshold:
 
-- Owned by a great power: `local_warscore_cost_modifier = -0.5`.
-- Owned by an independent, non-great power: `local_warscore_cost_modifier = 0.5`.
+| Highest-ever development | Province warscore cost |
+| --- | --- |
+| 1000+ | -50% |
+| 700+ | -40% |
+| 500+ | -30% |
+| 300+ | -20% |
+| 250+ | -10% |
+| 200+ | no modifier |
+| 150+ | +25% |
+| 100+ | +50% |
+| 75+ | +75% |
+| below 75 | +100% |
 
-Subjects that are not great powers intentionally receive neither modifier.
+Subjects deliberately receive no modifier. The thresholds use a country's own
+`total_development`; subject development is not included. Province modifiers
+are refreshed on startup and monthly, so ownership and subject-status changes
+are picked up on the next refresh.
 
 `local_warscore_cost_modifier` is province-scoped, so the definitions live in
-`common/event_modifiers`. A scripted effect removes either rebalance modifier
-from each owned province, then applies the appropriate one with an indefinite
-duration. It runs for every country on `on_startup` and `on_monthly_pulse`, so
-it also catches newly acquired provinces and changes in country status.
+`common/event_modifiers`. The mod also sets
+`NDefines.NDiplomacy.PEACE_COST_CONVERSION = 0.4`.

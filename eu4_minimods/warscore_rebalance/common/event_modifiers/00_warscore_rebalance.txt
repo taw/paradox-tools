@@ -1,7 +1,35 @@
-warscore_rebalance_great_power = {
+warscore_rebalance_1000_dev = {
 	local_warscore_cost_modifier = -0.5
 }
 
-warscore_rebalance_independent_non_great_power = {
+warscore_rebalance_700_dev = {
+	local_warscore_cost_modifier = -0.4
+}
+
+warscore_rebalance_500_dev = {
+	local_warscore_cost_modifier = -0.3
+}
+
+warscore_rebalance_300_dev = {
+	local_warscore_cost_modifier = -0.2
+}
+
+warscore_rebalance_250_dev = {
+	local_warscore_cost_modifier = -0.1
+}
+
+warscore_rebalance_150_dev = {
+	local_warscore_cost_modifier = 0.25
+}
+
+warscore_rebalance_100_dev = {
 	local_warscore_cost_modifier = 0.5
+}
+
+warscore_rebalance_75_dev = {
+	local_warscore_cost_modifier = 0.75
+}
+
+warscore_rebalance_0_dev = {
+	local_warscore_cost_modifier = 1.0
 }
