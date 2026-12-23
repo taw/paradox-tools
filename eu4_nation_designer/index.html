@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>EU4 Nation Designer Custom Ideas</title>
+  </head>
+
+  <body>
+    <template id="totals-template">
+      <h3>Totals</h3>
+      <div>Total cost: {{ total_cost }}</div>
+
+      <div>ADM: {{ totals.ADM }}</div>
+      <div>DIP: {{ totals.DIP }}</div>
+      <div>MIL: {{ totals.MIL }}</div>
+    </template>
+
+    <template id="bonus-select-template">
+      <h3>{{ name }} ({{ cost * 100 }}% cost)</h3>
+      <select v-model="selection.selected_bonus" @change="selection.selected_level = 1">
+        <option value="" disabled>Select a bonus</option>
+        <option v-for="(bonus, key) in bonuses" :value="bonus.id">
+          {{ bonus.name }}
+        </option>
+      </select>
+
+      <div
+        v-for="level in selection.selected_bonus ? bonuses[selection.selected_bonus].levels : []"
+      >
+        <div v-scope="LevelSelect({ level, selection, row_index: index })"></div>
+      </div>
+    </template>
+
+    <template id="level-select-template">
+      <div>
+        <label>
+          <input
+            type="radio"
+            :name="'bonus-' + row_index"
+            :value="level.level"
+            v-model="selection.selected_level"
+          >
+          Level {{ level.level }}
+        </label>
+      </div>
+      <div>Cost: {{ level.cost }}</div>
+      <div v-for="(value, name) in level.bonus">{{ name }}: {{ value }}</div>
+    </template>
+
+    <template id="app-template">
+      <div
+        v-for="(bonus_row, index) in bonus_rows"
+      >
+        <div v-scope="BonusSelect({ ...bonus_row, selection: selections[index], index })"></div>
+      </div>
+      <div v-scope="Totals({ bonus_rows, selections })"></div>
+    </template>
+
+    <div id="app" v-scope="App()"></div>
+
+    <script src="https://unpkg.com/petite-vue"></script>
+    <script src="data.js"></script>
+    <script src="application.js"></script>
+  </body>
+</html>
