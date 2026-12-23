@@ -1,7 +1,7 @@
 class ParadoxModFileSerializer
   attr_reader :output
   def initialize
-    @output = ""
+    @output = +""
     @indent = 0
   end
 
