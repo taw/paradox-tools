@@ -1,5 +1,6 @@
 let bonus_rows = [
-  { name: "Traditions", cost: 2.0 },
+  { name: "Traditions 1", cost: 2.0 },
+  { name: "Traditions 2", cost: 2.0 },
   { name: "Idea 1", cost: 2.0 },
   { name: "Idea 2", cost: 1.8 },
   { name: "Idea 3", cost: 1.6 },

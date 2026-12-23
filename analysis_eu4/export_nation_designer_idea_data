@@ -18,7 +18,7 @@ end
 class CustomIdea
   include JsonSerializable
 
-  attr_reader :category, :id, :bonuses, :costs
+  attr_reader :category, :id, :bonuses, :costs, :bonus_name
 
   def initialize(game, category, id, data)
     @category = category
@@ -59,10 +59,11 @@ class CustomIdea
 
   # This is a total mess. We might need to just hardcode some of these
   def modifier_localization(game, key)
-    game.localization("MODIFIER_#{key.upcase}", nil) ||
-    game.localization(key.upcase, nil) ||
-    game.localization(key, nil) ||
-    (warn "Can't find #{key}"; key.gsub("_", " ").titlecase)
+    (
+      game.localization("MODIFIER_#{key.upcase}", nil) ||
+      game.localization(key, nil) ||
+      key.gsub("_", " ").titlecase
+    ).gsub("Cb", "CB").gsub(/\[Country.Get(\S+)Name\]/, "\\1").gsub("§Y", "").gsub("§!'", "")
   end
 
   def find_main_bonus
@@ -123,13 +124,14 @@ class ExportNationDesignerIdeaData < EU4Analysis
           end
         end
       end
+      @custom_ideas = @custom_ideas.sort_by{|k,v| v.bonus_name}.to_h
     end
 
     @custom_ideas
   end
 
   def call
-    puts JSON.pretty_generate(custom_ideas)
+    puts "window.DATA = " + JSON.pretty_generate(custom_ideas)
   end
 end
 
