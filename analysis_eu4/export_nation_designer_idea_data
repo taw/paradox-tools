@@ -1,0 +1,85 @@
+#!/usr/bin/env ruby
+
+require_relative "./eu4_analysis"
+require_relative "../lib/defines_lua_parser"
+
+module JsonSerializable
+  def to_json(*args)
+    as_json.to_json(*args)
+  end
+end
+
+class CustomIdea
+  include JsonSerializable
+
+  attr_reader :name, :bonuses, :costs
+
+  def initialize(game, name, data)
+    @name = name
+    @bonuses = {}
+    @costs = game.default_costs.dup
+    max_level = game.default_max_level
+    data.each do |key, val|
+      case key
+      when "enabled", "chance", "default"
+        # ignore
+      when "max_level"
+        max_level = val
+      when /\Alevel_cost_(\d+)\z/
+        @costs[$1.to_i - 1] = val
+      else
+        @bonuses[key] = val
+      end
+
+      @costs = @costs[0, max_level]
+    end
+  end
+
+  def as_json
+    {
+      name: @name,
+      costs: @costs,
+      bonuses: @bonuses,
+    }
+  end
+end
+
+class ExportNationDesignerIdeaData < EU4Analysis
+  def nation_designer_defines
+    @nation_designer_defines ||= DefinesLuaParser.parse(resolve("common/defines.lua").read).dig("NDefines", "NNationDesigner")
+  end
+
+  def default_costs
+    @default_costs ||= (1..10).map{|i| nation_designer_defines["IDEAS_LEVEL_COST_#{i}"] }
+  end
+
+  def default_max_level
+    @default_max_level ||= nation_designer_defines["IDEAS_MAX_LEVEL"]
+  end
+
+  def custom_ideas
+    unless @custom_ideas
+      @custom_ideas = {}
+      glob("common/custom_ideas/*.txt").each do |path|
+        parse(path).each do |key, val|
+          category = val["category"]
+          val.each do |idea_name, idea|
+            next if idea_name == "category"
+            raise unless idea.is_a?(PropertyList)
+            @custom_ideas[category] ||= {}
+            raise "Duplicated idea #{idea_name}" if @custom_ideas[category][idea_name]
+            @custom_ideas[category][idea_name] = CustomIdea.new(self, idea_name, idea)
+          end
+        end
+      end
+    end
+
+    @custom_ideas
+  end
+
+  def call
+    puts JSON.pretty_generate(custom_ideas)
+  end
+end
+
+ExportNationDesignerIdeaData.new_from_argv.call
