@@ -2,6 +2,65 @@
 <html>
   <head>
     <title>EU4 Nation Designer Custom Ideas</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 12px;
+        color: #24292f;
+        background: #f6f8fa;
+        font: 14px/1.3 system-ui, sans-serif;
+      }
+
+      h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+      }
+
+      select {
+        width: 100%;
+        margin-bottom: 5px;
+        padding: 3px;
+      }
+
+      .bonus-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 8px;
+      }
+
+      .bonus-grid > div {
+        padding: 8px;
+        border: 1px solid #d0d7de;
+        border-radius: 5px;
+        background: #fff;
+      }
+
+      #app label { display: inline-block; margin-top: 2px; }
+      #app label + div { margin-left: 20px; font-size: 12px; color: #57606a; }
+
+      .totals {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 10px;
+        padding: 7px 10px;
+        border-radius: 5px;
+        color: #fff;
+        background: #24292f;
+      }
+
+      .totals h3 { margin: 0; }
+
+      @media (max-width: 700px) {
+        body { padding: 8px; }
+        .bonus-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+        .totals { flex-wrap: wrap; gap: 6px 12px; }
+      }
+    </style>
   </head>
 
   <body>
@@ -25,6 +84,7 @@
 
       <div
         v-for="level in selection.selected_bonus ? bonuses[selection.selected_bonus].levels : []"
+        :key="selection.selected_bonus + '-' + level.level"
       >
         <div v-scope="LevelSelect({ level, selection, row_index: index })"></div>
       </div>
@@ -47,12 +107,14 @@
     </template>
 
     <template id="app-template">
-      <div
-        v-for="(bonus_row, index) in bonus_rows"
-      >
-        <div v-scope="BonusSelect({ ...bonus_row, selection: selections[index], index })"></div>
+      <div class="bonus-grid">
+        <div
+          v-for="(bonus_row, index) in bonus_rows"
+        >
+          <div v-scope="BonusSelect({ ...bonus_row, selection: selections[index], index })"></div>
+        </div>
       </div>
-      <div v-scope="Totals({ bonus_rows, selections })"></div>
+      <div class="totals" v-scope="Totals({ bonus_rows, selections })"></div>
     </template>
 
     <div id="app" v-scope="App()"></div>
