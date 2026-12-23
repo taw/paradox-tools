@@ -3,6 +3,12 @@
 require_relative "./eu4_analysis"
 require_relative "../lib/defines_lua_parser"
 
+class String
+  def titlecase
+    gsub(/\S+/, &:capitalize)
+  end
+end
+
 module JsonSerializable
   def to_json(*args)
     as_json.to_json(*args)
@@ -12,34 +18,80 @@ end
 class CustomIdea
   include JsonSerializable
 
-  attr_reader :name, :bonuses, :costs
+  attr_reader :category, :id, :bonuses, :costs
 
-  def initialize(game, name, data)
-    @name = name
+  def initialize(game, category, id, data)
+    @category = category
+    @id = id
     @bonuses = {}
     @costs = game.default_costs.dup
-    max_level = game.default_max_level
+    @max_level = game.default_max_level
+
     data.each do |key, val|
       case key
       when "enabled", "chance", "default"
         # ignore
       when "max_level"
-        max_level = val
+        @max_level = val
       when /\Alevel_cost_(\d+)\z/
         @costs[$1.to_i - 1] = val
       else
         @bonuses[key] = val
       end
+    end
 
-      @costs = @costs[0, max_level]
+    @main_bonus = find_main_bonus
+
+    @bonus_name = modifier_localization(game, @main_bonus)
+    @flavor_name = game.localization(@id)
+
+    @costs = @costs[0, @max_level]
+
+    localized_bonuses = @bonuses.transform_keys{|key| modifier_localization(game, key) }
+    @levels = (1..@max_level).map do |i|
+      {
+        level: i,
+        cost: @costs[i-1],
+        bonus: scale_bonuses(localized_bonuses, i),
+      }
+    end
+  end
+
+  # This is a total mess. We might need to just hardcode some of these
+  def modifier_localization(game, key)
+    game.localization("MODIFIER_#{key.upcase}", nil) ||
+    game.localization(key.upcase, nil) ||
+    game.localization(key, nil) ||
+    (warn "Can't find #{key}"; key.gsub("_", " ").titlecase)
+  end
+
+  def find_main_bonus
+    if @bonuses.size == 1
+      @bonuses.keys[0]
+    elsif @bonuses.select{|k,v| v.is_a?(Numeric)}.size == 1
+      @bonuses.select{|k,v| v.is_a?(Numeric)}.keys[0]
+    else
+      raise "Can't identify main bonus in #{@bonuses.inspect}"
+    end
+  end
+
+  def scale_bonuses(bonuses, scale)
+    bonuses.transform_values do |v|
+      if v == true
+        v
+      else
+        (scale * v).round(6)
+      end
     end
   end
 
   def as_json
     {
-      name: @name,
-      costs: @costs,
-      bonuses: @bonuses,
+      category: @category,
+      id: @id,
+      name: @bonus_name,
+      flavor_name: @flavor_name,
+      levels: @levels,
     }
   end
 end
@@ -66,9 +118,8 @@ class ExportNationDesignerIdeaData < EU4Analysis
           val.each do |idea_name, idea|
             next if idea_name == "category"
             raise unless idea.is_a?(PropertyList)
-            @custom_ideas[category] ||= {}
-            raise "Duplicated idea #{idea_name}" if @custom_ideas[category][idea_name]
-            @custom_ideas[category][idea_name] = CustomIdea.new(self, idea_name, idea)
+            raise "Duplicated idea #{idea_name}" if @custom_ideas[idea_name]
+            @custom_ideas[idea_name] = CustomIdea.new(self, category, idea_name, idea)
           end
         end
       end
