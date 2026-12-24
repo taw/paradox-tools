@@ -1,4 +1,4 @@
-# It starts with 139 different bonuses, need to filter them down to manageable levels
+# It starts with hundreds of different bonuses, need to filter them down to manageable levels
 class BonusScoring
   def initialize(mods={})
     @ht = Hash.new(0)
@@ -53,6 +53,8 @@ class BonusScoring
     :global_ship_recruit_speed,
     :global_regiment_recruit_speed,
     :build_time,
+    # Great Projects take 70 years to upgrade level 0 to 3, but by the time you're mass upgrading them, you can afford to speed them up
+    :great_project_upgrade_time,
 
     # if you have to worry about that, you're doing something wrong
     :enemy_core_creation,
@@ -127,6 +129,11 @@ class BonusScoring
     :ghulams_loyalty_modifier,
     :eunuchs_loyalty_modifier,
 
+    # free revoke can be used for some exploits, so they could be highly valuable,
+    # but exploits are not scored here; in a normal game, these are too situational
+    :allow_free_estate_privilege_revocation,
+    :loyalty_change_on_revoked,
+
     # 6 slots is plenty, especially after monopoly nerfs
     :cossacks_privilege_slots,
     :qizilbash_privilege_slots,
@@ -162,12 +169,8 @@ class BonusScoring
     define_method(k){|_| }
   end
 
-  # Bonus itself is completely irrelevant, even if you play merc game there are always enough
-  # This bonus (12/100%) is actually converted further to relative bonus assuming base force limit 50
-  # so +25% possible mercenaries (+3 absolute force limit) is assumed to translate to
-  # 6% land force limit
+  # The bonus itself is completely irrelevant, even if you play merc game there are always enough
   def possible_mercenaries(v)
-    land_forcelimit(12*v)
   end
 
   def mercenary_manpower(v)
@@ -176,10 +179,10 @@ class BonusScoring
 
   # This used to be good, but now you get free estate explorer with your first colonist
   # so it's a lot worse
-  def may_explore(v)
+  def may_explore(v) # boolean
     @ht[:may_explore] += 0.2
   end
-  def auto_explore_adjacent_to_colony(v)
+  def auto_explore_adjacent_to_colony(v) # boolean
     # Very weak explore variant, might be good enough for some countries
     @ht[:may_explore] += 0.1
   end
@@ -237,8 +240,14 @@ class BonusScoring
     global_revolt_risk v
   end
 
-  # 10% chance you're at the cap
+  # Start with 60% chance they'll come from the same religion, as your provinces
+  # But boost it up to 80%, as many advisors come from estate interactions
+  # and are guaranteed to be your religion
+  def same_religion_advisor_cost(v)
+    advisor_cost(0.8 * v)
+  end
 
+  # 10% chance you're at the cap
   def tolerance_of_heathens_capacity(v)
     tolerance_heathen v * 0.10
   end
@@ -298,6 +307,13 @@ class BonusScoring
   # It's at least as good as fabrication cost discount
   def spy_offence(v)
     diplomats 2 * 0.25 * v
+  end
+
+  # This doesn't give any new CBs by itself
+  # but it makes chaining them easier
+  # Treat it as 50% cheaper fabricate
+  def can_claim_states(v) # boolean
+    fabricate_claims_cost(-0.5)
   end
 
   # Hard cold facts:
@@ -372,18 +388,27 @@ class BonusScoring
     monthly_mil_points (-v * 50.0 / 12 / 20)
   end
 
-  # Assume average of 8dev/year cored before efficiency unlocks,
-  # proportionally more after efficiency
-  #
-  # This also affects coring time, so reduces OE
-  # 8dev/year = average OE of 24%
-  def core_creation(v)
-    overextension(v * 0.24)
-    core_creation_cost(v)
+  # Assume monarchs live 20 years, and stab costs 100
+  def no_stability_loss_on_monarch_death(v) # boolean
+    monthly_adm_points (100.0/12.0/20.0)
   end
 
+  # core_creation ("core creation cost") affects both cost and time
+  # so it reduces OE proporitonally
+  #
+  # Assume average of 20dev/year cored + 10/dev/year stated
+  # before efficiency unlocks, then proportionally more after efficiency
+  #
+  # This is 3320dev (half stated) of growth before absolutism happens
+  #
+  # 20dev/year = average OE of 60% (without any admin efficiency and ccr bonuses)
+  def core_creation(v)
+    overextension(v * 0.6)
+    core_creation_cost(v)
+  end
   def core_creation_cost(v)
-    monthly_adm_points (-v * 10.0 * 8.0 / 12)
+    monthly_adm_points (-v * 5.0 * 20.0 / 12) # coring territories
+    monthly_adm_points (-v * 5.0 * 10.0 / 12) # upgrading territories to states
   end
 
   def overextension(v)
@@ -397,12 +422,18 @@ class BonusScoring
   end
 
   # Fighting it costs 0.05 gold / effective dev
-  # Typical incomes are of order of magnitude of 0.25 gold / effective dev
   #
-  # Assume there's half a chance you're at positive corruption
-  # And half that you're debating to not lose your bonus (and debasing gives you half as much)
+  # Typical incomes by effective dev vary, starting mid (as you get flat 1/month no matter what),
+  # then going very low as country grows, then going very high after manufactory and trade company building spam.
+  # If you are half states (0% autonomy), half territories/trade companies (90% autonomy),
+  # your effective dev is 0.55 of your total dev.
+  # Let's average it out to 1/month/effective dev,
+  # so for example 1000dev + 1000dev territories/trade companies would be 1100 monthly income.
+  #
+  # Also assume 25% chance that you're at 0% and it's wasted. Normally you'd be at 0% if you're not expanding,
+  # OE is the main factor increasing your corruption.
   def yearly_corruption(v)
-    money -v * 0.20 * 0.75
+    money -v * 0.25 * 0.05 / 1.00
   end
 
   # Assume average of 4dev/year diploannexed before efficiency unlocks,
@@ -413,7 +444,7 @@ class BonusScoring
   # Assume half of your cored dev comes from unjustified demands
   # (this also means demands on anyone except war leader)
   def unjustified_demands(v)
-    monthly_dip_points -v * 3 * 8.0 / 12
+    monthly_dip_points -v * 3 * 20.0 / 12
   end
 
   # It's really unclear how much you're going to develop.
@@ -432,9 +463,27 @@ class BonusScoring
     monthly_mixed_monarch_points (buttons_per_month * 50 * -v)
   end
 
+  # Assume 10% primary culture
+  # You're more likely to need to develop your primary culture for missions,
+  # and your capital, but gold mines etc. are typically different culture
+  # So double it to add weight of what you'd typically develop
+  def development_cost_in_primary_culture(v)
+    development_cost(0.2 * v)
+  end
+
+  # Assume that 90% of your manpower comes from states, 10% from territories/trade companies
+  # Assume that among states, 15% is own, 60% is accepted
+  # For non-states, assume 0% own, 20% accepted culture
+  def manpower_in_own_culture_provinces(v)
+    global_manpower_modifier(0.15 * v * 0.9)
+  end
+  def manpower_in_accepted_culture_provinces(v)
+    global_manpower_modifier(0.6 * v * 0.9 + 0.2 * v * 0.1)
+  end
+
   # Assumptions:
   # * average build will be about: 50% inf, 10% cav, 40% art
-  # * of that 10% merc inf, and 40% regular inf, never any merc cav/art
+  # * of that 20% of inf is merc, 5% of cav/art is merc
   # * inf take double the damage as other types, so double reinforcement costs
   # * art/inf combat ability contributes same as their numbers, cavalry contributes double their numbers
   #
@@ -534,19 +583,23 @@ class BonusScoring
   # We could do base_army_power[3..].map{|u| v / u}.avg to accurately translate it into average army damage increase
   # However early game battles are a lot more important, so a weighted average where tech 3 counts for 4x as much as tech 32 seems a lot more reasonable
   # Just ignore techs 0-2, as most of the world doesn't have them
+  #
+  # Assume if you get flat infantry shock/fire, then you go all inf and inf/arm and don't use cav.
   def infantry_shock(v)
     base_army_power = [0.45, 0.65, 0.85, 0.85, 0.85, 1.0, 1.5, 1.5, 1.75, 1.75, 1.75, 1.95, 1.95, 1.95, 2.25, 2.25, 3.575, 3.575, 3.575, 3.575, 4.075, 4.575, 5.625, 5.625, 5.625, 6.675, 6.675, 7.175, 7.675, 7.675, 7.675, 8.675, 9.725]
     weights = [0,0,0] + (3..32).map{|i| 4.0 - 3.0 * (i-3)/(32-3) }
     wsum = weights.sum
     weights = weights.map{|w| w / wsum}
-    # And we get basically 0.5 here. Just use 0.5 for convenience below
+    # And we get 0.4966 so basically 0.5 here. Just use 0.5 for convenience below, and copy this number to other three cases
     flat_bonus_to_weighted_damage_increase = (0..32).map{|i| 1 / base_army_power[i] * weights[i] }.sum
     land_unit_power 0.5 * v
   end
   def infantry_fire(v)
     land_unit_power 0.5 * v
   end
-  # This only makes sense if every country that has this bonus switches from inf and inf+art to pure cav and cav+art
+  # This only makes sense if every country that has this bonus switches from inf+cav and inf+cav+art to pure cav and cav+art
+  # and in such case, we can just reuse the number. For "normal" build it would be much lower, but if you get
+  # flat cavalry shock/fire bonus and don't build your combat power around it, you're doing it wrong.
   def cavalry_shock(v)
     land_unit_power 0.5 * v
   end
@@ -672,8 +725,8 @@ class BonusScoring
   # Estimate 20% of infantry is mercs, 5% of cav, 5% of art
   def mercenary_discipline(v)
     infantry_discipline(0.2*v)
-    cavalry_discipline(0.2*v)
-    artillery_discipline(0.2*v)
+    cavalry_discipline(0.05*v)
+    artillery_discipline(0.05*v)
   end
   def ship_durability(v)
     naval_unit_power(2*v)
@@ -706,7 +759,7 @@ class BonusScoring
     naval_unit_power 0.25 * (0.75/6) * 0.50 * v
   end
 
-  # Assume 25% heretic 75% heathen
+  # Assume 25% heretic 75% heathen among infidel population (you never send missionaries to your own faith)
   def global_heretic_missionary_strength(v)
     global_missionary_strength 0.25 * v
   end
@@ -804,19 +857,22 @@ class BonusScoring
   end
 
   # Scaled roughly with how good the CBs are
-  def cb_on_primitives(v)
+  def cb_on_primitives(v) # boolean
     extra_cbs 0.25
   end
-  def cb_on_overseas(v)
+  def cb_on_overseas(v) # boolean
     extra_cbs 0.25
   end
   # Holy War and Cleansing of Heresy are two great CBs
   # Defender of the Faith not counted as it only gives you CB on people you already have good CBs on (one of two above)
-  def cb_on_religious_enemies(v)
+  def cb_on_religious_enemies(v) # boolean
     extra_cbs 2
   end
-  def idea_claim_colonies(v)
+  def idea_claim_colonies(v) # boolean
     extra_cbs 0.25
+  end
+  def can_chain_claim(v) # boolean
+    extra_cbs 1
   end
 
   # Assuming half of your trade power is spent on steering, and you capture half of the value of trade steered again
@@ -994,6 +1050,7 @@ class BonusScoring
   end
 
   # Multiply by 50% chance that you're Catholic. This might be low for national ideas since only nations that start
+  # Catholic have this in their national ideas.
   # Scale by 1/12 since it's annual number
   #
   # After that it's reasonable estimate that each papal influence point
@@ -1014,25 +1071,23 @@ class BonusScoring
 
   # It has ridiculous abuse ceiling (moving to New World etc.)
   # but in normal start it's roughly comparable to one colonist
-  def may_establish_frontier(v)
+  def may_establish_frontier(v) # boolean
     colonists 1
   end
 
-  # This is potentially useful, but it's so extremely conditional (only emperor) I'm not going to score it
+  # These are potentially useful, but it's so extremely conditional (only emperor) I'm not going to score it
   def imperial_authority(v)
   end
-
   def imperial_authority_value(v)
   end
-
   def imperial_mandate(v)
   end
 
   # Growth triggers once a year
   # Settler chance triggers once a month for chance of 1% of +25 colonists
-  # Assume 90% of colonies have settlers, and 75% of them are under cap where this is relevant
+  # Assume 50% of colonies have settlers
   def colonist_placement_chance(v)
-    global_colonial_growth 25*0.01*12*0.90*0.75
+    global_colonial_growth 25*12*v*0.50
   end
 
   # Assume on aveareg you'll be using 50% of this bonus
@@ -1045,7 +1100,7 @@ class BonusScoring
   # Not sure how that works since it's unique USA thing
   # I'm assuming it just removes intolerance. With average -4 intolerance and 20% wrong religion provinces
   # that's what it amounts to
-  def no_religion_penalty(v)
+  def no_religion_penalty(v) # boolean
     global_revolt_risk -4*0.2
   end
 
@@ -1142,7 +1197,7 @@ class BonusScoring
   #
   # Discounts from buildings are linear so we don't need to consider them
   def governing_capacity_modifier(v)
-    avg_autonomy_reduction = 0.9*v
+    avg_autonomy_reduction = 0.9*v # going from 90% territory to 0% state
     global_manpower_modifier avg_autonomy_reduction
     global_sailors_modifier avg_autonomy_reduction
     global_tax_modifier avg_autonomy_reduction
@@ -1180,10 +1235,17 @@ class BonusScoring
     ae_impact(-v/0.75)
   end
 
-  # Assume cap is reachable 75% of the time
+  # Assume cap is reachable without any bonuses 75% of the time,
+  # so this bonus does anything only 25% of time
   # After government reforms it's pretty much true
   def max_absolutism(v)
     absolutism 0.25 * v
+  end
+
+  # This increases effect over 100%
+  # Assume we can go that high 75% of time
+  def max_absolutism_effect(v)
+    absolutism(v * 0.75)
   end
 
   def absolutism(v)
@@ -1353,7 +1415,7 @@ class BonusScoring
   # If we reelect 2/3 of the time,
   # 10% discount is worth 10% * 2/3 * 2.5 RT
   def reelection_cost(v)
-    republican_tradition(-2.5*v)
+    republican_tradition(-2.5*(2.0/3.0)*v)
   end
 
   # Really don't know how to score it
@@ -1428,10 +1490,9 @@ class BonusScoring
         # are not really a big deal
         total += 0.75*v
       when :merchants
-        # This also provides +5 naval force limit per merchant beyond 2nd, not counted separately
-        # I'd say they became less relevant as you can get them from CNs and trade companies,
-        # however this is only true if you have colonists (so basically included in colonist score), or very late game
-        total += 1*v
+        # They became far less relevant as you can get them from CNs and trade companies,
+        # and trade companies are now available very early
+        total += 0.5*v
       when :missionaries
         # Extra missionaries are really good.
         # Missionary strength is much easier to achieve than it used to be,
@@ -1595,6 +1656,14 @@ class BonusScoring
         # usually not worth bothering, arguably would have been good back when limit was just 4, and monopolies were pre-nerf
       when :merc_independent_from_trade_range, :merc_leader_army_tradition, :allow_mercenary_drill
         # too situational
+      when :num_of_parliament_issues
+        # can just wait for next month to reroll
+      when :monthly_support_heir_gain
+        # too situational
+      when :monthly_federation_favor_growth
+        # too situational
+      when :garrison_damage
+        # using garrisons for combat is too situational
       else
         warn "#{k} not scored"
       end
