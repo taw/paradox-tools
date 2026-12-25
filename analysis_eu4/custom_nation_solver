@@ -191,10 +191,13 @@ class CustomNationSolver < EU4Analysis
 
   def call
     # print_scores!
-    IdeasSolver.new(usable_custom_ideas, 0, 4080).call # 4075+, 4500-, it finds 4108
-    IdeasSolver.new(usable_custom_ideas, 200, 22300).call # 22300+
-    IdeasSolver.new(usable_custom_ideas, 400, 27700).call # 27700+
-    IdeasSolver.new(usable_custom_ideas, 800, 35000).call # 35000+
+
+    # Trying to get exact numbers takes very long time, so these are approximate
+    # In any case, the results are very questionable
+    IdeasSolver.new(usable_custom_ideas, 0, 5200).call # 5200+, 5300-
+    IdeasSolver.new(usable_custom_ideas, 200, 37000).call # 37000+, 37100-
+    IdeasSolver.new(usable_custom_ideas, 400, 46000).call # 46000+, 48000-
+    IdeasSolver.new(usable_custom_ideas, 800, 50000).call # 50000+, 51000-
   end
 end
 
